@@ -298,22 +298,24 @@ function signOutUser(){
   auth.signOut();
 }
 
-const ALLOWED_EMAILS = ["aman@getfireplan.com","riccof@gmail.com"];
+// Access is enforced by Firestore security rules (allowlist lives there, not here).
 
 auth.onAuthStateChanged(user=>{
   if(user){
-    if(!ALLOWED_EMAILS.includes(user.email.toLowerCase())){
-      auth.signOut();
-      alert("Access denied. This dashboard is restricted to authorized users only.");
-      return;
-    }
-    document.getElementById("loginScreen").style.display="none";
-    document.getElementById("appContent").style.display="block";
-    document.getElementById("userPhoto").src=user.photoURL||"";
-    document.getElementById("userName").textContent=user.displayName||user.email;
-    loadData().then(initApp).catch(err=>{
+    loadData().then(()=>{
+      document.getElementById("loginScreen").style.display="none";
+      document.getElementById("appContent").style.display="block";
+      document.getElementById("userPhoto").src=user.photoURL||"";
+      document.getElementById("userName").textContent=user.displayName||user.email;
+      initApp();
+    }).catch(err=>{
       console.error(err);
-      alert("Could not load dashboard data: "+(err&&err.message||err));
+      if(err&&err.code==="permission-denied"){
+        auth.signOut();
+        alert("Access denied. This dashboard is restricted to authorized users only.");
+      }else{
+        alert("Could not load dashboard data: "+(err&&err.message||err));
+      }
     });
   }else{
     document.getElementById("loginScreen").style.display="flex";
